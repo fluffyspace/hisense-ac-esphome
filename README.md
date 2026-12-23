@@ -47,3 +47,7 @@ The indoor unit contains mains voltage. Disconnect it at the breaker before open
 ## Contributing
 
 Reports from other models are welcome: open an issue with the model number and what worked, plus captured frames if you have them.
+
+## License
+
+[MIT](LICENSE)
