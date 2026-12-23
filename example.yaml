@@ -1,0 +1,191 @@
+# Example: Wemos D1 mini (ESP8266) + MAX3485 TTL-RS485 module with automatic direction control.
+# Wiring: docs/wiring.md. Put wifi_ssid, wifi_password, api_encryption_key and ota_password in secrets.yaml.
+esphome:
+  name: hisense-ac
+  friendly_name: Hisense AC
+
+esp8266:
+  board: d1_mini
+
+external_components:
+  - source:
+      type: local
+      path: components
+    components: [hisense_ac]
+
+logger:
+  level: DEBUG
+  hardware_uart: UART1   # UART0 (swapped) belongs to the AC bus
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+debug:
+  update_interval: 30s
+
+uart:
+  # RX: hardware UART0 swapped to GPIO13 (D7). Software-UART receive caused watchdog resets.
+  - id: ac_bus
+    rx_pin:
+      number: GPIO13
+      mode:
+        input: true
+        pullup: true
+    baud_rate: 9600
+    rx_buffer_size: 512
+  # TX: software UART on GPIO5 (D1), transmit only.
+  - id: ac_bus_tx
+    tx_pin: GPIO5
+    baud_rate: 9600
+
+climate:
+  - platform: hisense_ac
+    id: ac
+    uart_id: ac_bus
+    tx_uart_id: ac_bus_tx
+    name: None   # entity = device name ("Hisense AC")
+
+# restore_mode: DISABLED on all: the default ALWAYS_OFF runs turn_off_action at every boot
+# (0.3.0 sent turbo/eco/quiet-off writes and disabled polling on boot).
+switch:
+  - platform: template
+    name: "Turbo"
+    restore_mode: DISABLED
+    icon: mdi:fan-plus
+    lambda: 'return id(ac).turbo();'
+    turn_on_action:
+      - lambda: 'id(ac).set_turbo(true);'
+    turn_off_action:
+      - lambda: 'id(ac).set_turbo(false);'
+  - platform: template
+    name: "Energy saving"
+    restore_mode: DISABLED
+    icon: mdi:leaf
+    lambda: 'return id(ac).eco();'
+    turn_on_action:
+      - lambda: 'id(ac).set_eco(true);'
+    turn_off_action:
+      - lambda: 'id(ac).set_eco(false);'
+  - platform: template
+    name: "Quiet"
+    restore_mode: DISABLED
+    icon: mdi:volume-off
+    lambda: 'return id(ac).quiet();'
+    turn_on_action:
+      - lambda: 'id(ac).set_quiet(true);'
+    turn_off_action:
+      - lambda: 'id(ac).set_quiet(false);'
+  - platform: template
+    name: "Bus polling"
+    restore_mode: DISABLED
+    entity_category: config
+    lambda: 'return id(ac).polling();'
+    turn_on_action:
+      - lambda: 'id(ac).set_polling(true);'
+    turn_off_action:
+      - lambda: 'id(ac).set_polling(false);'
+
+select:
+  - platform: template
+    name: "Sleep"
+    icon: mdi:sleep
+    options: ["Off", "General", "Old", "Young", "Kids"]
+    lambda: 'return std::string(id(ac).sleep_name());'
+    update_interval: 2s
+    set_action:
+      - lambda: 'id(ac).set_sleep(x.c_str());'
+
+binary_sensor:
+  - platform: template
+    name: "Bus connected"
+    device_class: connectivity
+    entity_category: diagnostic
+    lambda: 'return id(ac).connected();'
+
+sensor:
+  - platform: template
+    name: "Raw [21] (coil temp?)"
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: 'if (!id(ac).has_status()) return NAN; return id(ac).st(21);'
+  - platform: template
+    name: "Raw [55..56] (speed?)"
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: 'if (!id(ac).has_status()) return NAN; return id(ac).st16(55);'
+  - platform: template
+    name: "Raw [42] (compressor?)"
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: 'if (!id(ac).has_status()) return NAN; return id(ac).st(42);'
+  - platform: template
+    name: "Raw [44]"
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: 'if (!id(ac).has_status()) return NAN; return id(ac).st(44);'
+  - platform: template
+    name: "Raw [45]"
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: 'if (!id(ac).has_status()) return NAN; return id(ac).st(45);'
+  - platform: template
+    name: "Raw [46]"
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: 'if (!id(ac).has_status()) return NAN; return id(ac).st(46);'
+  - platform: template
+    name: "Bus frames OK"
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    state_class: total_increasing
+    update_interval: 60s
+    lambda: 'return id(ac).frames_ok();'
+  - platform: template
+    name: "Bus frames bad"
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    state_class: total_increasing
+    update_interval: 60s
+    lambda: 'return id(ac).frames_bad();'
+  - platform: template
+    name: "Bus junk bytes"
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    state_class: total_increasing
+    update_interval: 60s
+    lambda: 'return id(ac).junk_bytes();'
+  - platform: debug
+    free:
+      name: "Heap free"
+    block:
+      name: "Heap max block"
+    loop_time:
+      name: "Loop time"
+  - platform: uptime
+    name: "Uptime"
+    update_interval: 60s
+  - platform: wifi_signal
+    name: "WiFi signal"
+    update_interval: 60s
+
+text_sensor:
+  - platform: debug
+    reset_reason:
+      name: "Reset reason"
+  - platform: wifi_info
+    ip_address:
+      name: "IP address"
