@@ -1,5 +1,7 @@
 # Wiring
 
+On the circuit diagram inside our indoor unit (CA35YR03G, diagram 1897944), the optional Wi-Fi module connects to `W950` on the control board. `X950` is a separate connector for a wired controller.
+
 The Wi-Fi module's 4-wire connector carries power and one differential pair (RS-485 style, half duplex).
 
 | Wire on our unit | Function |

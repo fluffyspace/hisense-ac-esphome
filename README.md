@@ -13,9 +13,10 @@ We found no usable description of this bus for our unit, so the commands here we
 
 | | |
 |---|---|
-| Air conditioner | Hisense inverter split. **Exact indoor/outdoor model numbers: to be added** |
+| Indoor unit | **Hisense CA35YR03G** (rated 3400 W cooling, 3800 W heating) |
+| Outdoor unit | Model number to be added |
 | ConnectLife device type | Split Air Conditioner, feature code `104` (`冷暖节能无功率`, i.e. cooling/heating, energy saving, no power reporting) |
-| Replaced module | Stock ConnectLife Wi-Fi module |
+| Replaced module | ConnectLife Wi-Fi module **AEH-W4G2**, hardware V1.00, PN 2144940 (FCC ID 2AGCCAEH-W4G2) |
 | Controller | Wemos D1 mini (ESP8266) + MAX3485 TTL-RS485 module |
 | ESPHome | 2026.9.0 |
 
